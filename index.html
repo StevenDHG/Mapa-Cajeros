@@ -42,7 +42,6 @@
       z-index: 1;
     }
 
-    /* Botones flotantes */
     .btn-flotante {
       position: absolute;
       z-index: 1001;
@@ -71,7 +70,6 @@
       right: 12px;
     }
 
-    /* Panel lateral (Escritorio) */
     .panel-controles {
       position: absolute;
       top: 15px;
@@ -109,7 +107,6 @@
       font-weight: 600;
     }
 
-    /* Barra de estado de sesión */
     .barra-sesion {
       display: flex;
       align-items: center;
@@ -147,7 +144,6 @@
       color: #991b1b;
     }
 
-    /* Modal de Login */
     .modal-fondo {
       position: fixed;
       inset: 0;
@@ -192,7 +188,6 @@
       display: none;
     }
 
-    /* Tabs */
     .tabs {
       display: flex;
       gap: 6px;
@@ -228,7 +223,6 @@
       display: block;
     }
 
-    /* Filtros */
     .acciones-filtros {
       display: flex;
       gap: 6px;
@@ -274,7 +268,6 @@
       flex-shrink: 0;
     }
 
-    /* Formulario */
     .campo {
       margin-bottom: 10px;
     }
@@ -363,7 +356,6 @@
       margin-top: 3px;
     }
 
-    /* Respaldo en caso de que falte alguna imagen */
     .pin-cajero {
       width: 34px;
       height: 34px;
@@ -383,7 +375,6 @@
       letter-spacing: -0.3px;
     }
 
-    /* Estilo del Popup */
     .popup-cajero {
       min-width: 220px;
       font-size: 13px;
@@ -458,7 +449,6 @@
       display: none !important;
     }
 
-    /* Diseño responsivo para celulares */
     @media (max-width: 768px) {
       #btn-toggle-panel {
         display: flex;
@@ -498,10 +488,8 @@
 </head>
 <body>
 
-  <!-- Mapa -->
   <div id="map"></div>
 
-  <!-- Input oculto para importar archivo JSON -->
   <input type="file" id="input-importar-json" accept=".json,application/json" style="display: none;" onchange="importarJSON(event)" />
 
   <!-- Modal de Inicio de Sesión -->
@@ -525,30 +513,25 @@
     </div>
   </div>
 
-  <!-- Botón para abrir panel en móvil -->
   <button id="btn-toggle-panel" class="btn-flotante" onclick="alternarPanel()">
     ☰ Filtros
   </button>
 
-  <!-- Botón Mi Ubicación -->
   <button id="btn-mi-ubicacion" class="btn-flotante" onclick="irAMiUbicacion()">
     📍 Mi ubicación
   </button>
 
-  <!-- Panel Principal -->
   <aside id="panel-controles" class="panel-controles">
     <div class="panel-header">
       <h2>Cajeros El Salvador</h2>
       <button class="btn-cerrar" onclick="alternarPanel()" title="Ocultar panel">✕</button>
     </div>
 
-    <!-- Estado de sesión -->
     <div id="barra-sesion" class="barra-sesion">
       <span id="texto-sesion">🔒 Modo solo lectura</span>
       <button id="btn-accion-sesion" class="btn-sesion" onclick="gestionarSesion()">Iniciar sesión</button>
     </div>
 
-    <!-- Pestañas (solo visibles en modo edición) -->
     <div id="contenedor-tabs" class="tabs oculto">
       <button id="tab-btn-filtros" class="tab-btn activo" onclick="cambiarTab('filtros')">Filtros</button>
       <button id="tab-btn-agregar" class="tab-btn" onclick="cambiarTab('agregar')">+ Agregar / Editar</button>
@@ -564,7 +547,8 @@
       <p class="ayuda-txt" id="contador-cajeros" style="margin-top: 10px; font-weight: 600;"></p>
 
       <div class="caja-respaldo solo-editor oculto">
-        <h3>Respaldo de datos (JSON)</h3>
+        <h3>Sincronizar con GitHub (JSON)</h3>
+        <p class="ayuda-txt" style="margin-bottom: 6px;">Después de editar, dale <b>Exportar</b> y sube <code>cajeros_el_salvador.json</code> a GitHub para que todos lo vean.</p>
         <div class="fila-2">
           <button type="button" class="btn-secundario" style="margin-top: 0;" onclick="exportarJSON()">⬇️ Exportar</button>
           <button type="button" class="btn-secundario" style="margin-top: 0;" onclick="abrirSelectorImportar()">⬆️ Importar</button>
@@ -647,7 +631,7 @@
       </form>
 
       <div class="caja-respaldo">
-        <h3>Respaldo de datos (JSON)</h3>
+        <h3>Sincronizar con GitHub (JSON)</h3>
         <div class="fila-2">
           <button type="button" class="btn-secundario" style="margin-top: 0;" onclick="exportarJSON()">⬇️ Exportar</button>
           <button type="button" class="btn-secundario" style="margin-top: 0;" onclick="abrirSelectorImportar()">⬆️ Importar</button>
@@ -676,7 +660,7 @@
 
     L.control.zoom({ position: "topright" }).addTo(map);
 
-    // 2. Capas de mapa con selector
+    // 2. Capas de mapa
     const capaOSM = L.tileLayer(
       "https://tile.openstreetmap.de/{z}/{x}/{y}.png",
       { maxZoom: 18, attribution: "&copy; OpenStreetMap" }
@@ -700,7 +684,7 @@
       "Esri Satélite": capaSatelite
     }, null, { position: "topright" }).addTo(map);
 
-    // 3. Configuración de bancos y redes de cajeros con tus íconos PNG
+    // 3. Bancos e íconos PNG
     const CONFIG_BANCOS = {
       "Banco Agrícola": { color: "#f5b800", texto: "BA", badgeText: "#111827", icono: "Iconos/Agricola.png" },
       "Banco Cuscatlán": { color: "#0038a8", texto: "BC", badgeText: "#ffffff", icono: "Iconos/Cuscatlan.png" },
@@ -716,7 +700,6 @@
       "Chivo Wallet": { color: "#111827", texto: "CW", badgeText: "#ffffff", icono: "Iconos/Chivo.png" }
     };
 
-    // Generar filtros y opciones del <select> dinámicamente
     const listaFiltros = document.getElementById("lista-filtros");
     const selectBanco = document.getElementById("banco");
 
@@ -738,7 +721,6 @@
       selectBanco.appendChild(option);
     });
 
-    // Datos iniciales de ejemplo
     const CAJEROS_INICIALES = [
       {
         banco: "Banco Agrícola",
@@ -750,35 +732,11 @@
         horario: "24 horas",
         estado: "Activo",
         notas: "Área de plaza principal."
-      },
-      {
-        banco: "Banco de América Central (BAC)",
-        lat: 13.9803,
-        lng: -89.5612,
-        nombre: "Metrocentro Santa Ana",
-        departamento: "Santa Ana",
-        tipo: "Centro Comercial",
-        horario: "24 horas",
-        estado: "Activo",
-        notas: "Entrada principal."
-      },
-      {
-        banco: "Banco Cuscatlán",
-        lat: 13.4819,
-        lng: -88.1778,
-        nombre: "San Miguel Centro",
-        departamento: "San Miguel",
-        tipo: "Agencia",
-        horario: "24 horas",
-        estado: "Activo",
-        notas: "Con parqueo disponible."
       }
     ];
 
     let cajeros = JSON.parse(localStorage.getItem("cajeros_sv_v1")) || CAJEROS_INICIALES;
-    cajeros = cajeros.map(c => c.banco === "BAC Credomatic" ? { ...c, banco: "Banco de América Central (BAC)" } : c);
 
-    // Grupo con agrupación en abanico (spiderfy) para pines cercanos o encimados
     const grupoMarcadores = L.markerClusterGroup({
       spiderfyOnMaxZoom: true,
       showCoverageOnHover: false,
@@ -788,7 +746,7 @@
     let marcadorUsuario = null;
     let indiceEditando = null;
 
-    // 4. Funciones de autenticación / permisos
+    // 4. Permisos / Sesión
     function actualizarInterfazPermisos() {
       const barra = document.getElementById("barra-sesion");
       const texto = document.getElementById("texto-sesion");
@@ -850,7 +808,7 @@
       }
     }
 
-    // 5. Crear ícono tipo pin usando tus imágenes PNG
+    // 5. Íconos
     function crearIcono(banco) {
       const cfg = CONFIG_BANCOS[banco];
 
@@ -872,7 +830,7 @@
       });
     }
 
-    // 6. Renderizar marcadores según filtros activos
+    // 6. Renderizar marcadores
     function renderizarMarcadores() {
       grupoMarcadores.clearLayers();
 
@@ -920,7 +878,7 @@
       });
 
       document.getElementById("contador-cajeros").textContent =
-        `Mostrando ${visibles} de ${cajeros.length} cajeros guardados.`;
+        `Mostrando ${visibles} de ${cajeros.length} cajeros.`;
     }
 
     function marcarTodos(estado) {
@@ -930,7 +888,7 @@
       renderizarMarcadores();
     }
 
-    // 7. Separar coordenadas pegadas ("lat, lng")
+    // 7. Coordenadas
     function separarCoordenadas() {
       const texto = document.getElementById("coords-combinadas").value.trim();
       const partes = texto.split(/[\s,]+/);
@@ -944,7 +902,7 @@
       }
     }
 
-    // 8. Guardar (nuevo o editado) - protegido por sesión
+    // 8. Guardar / Editar / Eliminar
     function guardarCajero(e) {
       e.preventDefault();
       if (!esEditor) {
@@ -980,7 +938,6 @@
       }
     }
 
-    // 9. Editar y eliminar cajeros existentes - protegido por sesión
     function iniciarEdicion(index) {
       if (!esEditor) {
         gestionarSesion();
@@ -1035,7 +992,7 @@
       }
     }
 
-    // 10. Exportar e importar JSON - protegido por sesión
+    // 9. Exportar / Importar JSON
     function exportarJSON() {
       if (!esEditor) {
         gestionarSesion();
@@ -1073,14 +1030,14 @@
         try {
           const datos = JSON.parse(e.target.result);
           if (!Array.isArray(datos)) {
-            alert("El archivo JSON no tiene el formato correcto (debe ser una lista de cajeros).");
+            alert("El archivo JSON no tiene el formato correcto.");
             return;
           }
 
           const reemplazar = confirm(
-            `Se encontraron ${datos.length} cajeros en el archivo.\n\n` +
+            `Se encontraron ${datos.length} cajeros.\n\n` +
             `• Aceptar: REEMPLAZAR la lista actual.\n` +
-            `• Cancelar: COMBINAR (agregarlos a los que ya tienes).`
+            `• Cancelar: COMBINAR con los actuales.`
           );
 
           const validados = datos
@@ -1091,23 +1048,19 @@
               lng: parseFloat(c.lng)
             }));
 
-          if (reemplazar) {
-            cajeros = validados;
-          } else {
-            cajeros = cajeros.concat(validados);
-          }
+          cajeros = reemplazar ? validados : cajeros.concat(validados);
 
           localStorage.setItem("cajeros_sv_v1", JSON.stringify(cajeros));
           renderizarMarcadores();
           alert(`Listo. Ahora tienes ${cajeros.length} cajeros en el mapa.`);
         } catch (err) {
-          alert("Error al leer el archivo JSON. Asegúrate de que sea un archivo válido.");
+          alert("Error al leer el archivo JSON.");
         }
       };
       lector.readAsText(archivo);
     }
 
-    // 11. Ubicación GPS del usuario
+    // 10. GPS
     function irAMiUbicacion() {
       if (!navigator.geolocation) {
         alert("Tu navegador no soporta geolocalización.");
@@ -1140,7 +1093,7 @@
       );
     }
 
-    // 12. Controles de interfaz
+    // 11. Interfaz
     function cambiarTab(nombre) {
       if (nombre === "agregar" && !esEditor) {
         gestionarSesion();
@@ -1168,7 +1121,24 @@
       document.getElementById("panel-controles").classList.add("oculto-movil");
     }
 
-    actualizarInterfazPermisos();
+    // 12. Cargar automáticamente desde GitHub al abrir la página
+    async function cargarCajerosDesdeGitHub() {
+      try {
+        const resp = await fetch("cajeros_el_salvador.json?t=" + Date.now());
+        if (resp.ok) {
+          const datosRemotos = await resp.json();
+          if (Array.isArray(datosRemotos)) {
+            cajeros = datosRemotos;
+            localStorage.setItem("cajeros_sv_v1", JSON.stringify(cajeros));
+          }
+        }
+      } catch (err) {
+        console.log("Usando cajeros guardados localmente.");
+      }
+      actualizarInterfazPermisos();
+    }
+
+    cargarCajerosDesdeGitHub();
   </script>
 </body>
 </html>
