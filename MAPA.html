@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mapa de Cajeros - El Salvador</title>
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <!-- Leaflet MarkerCluster CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+
+  <style>
+    :root {
+      --bg-panel: #ffffff;
+      --text-main: #1f2937;
+      --text-muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #2563eb;
+      --danger: #dc2626;
+      --success: #059669;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text-main);
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    /* Botones flotantes */
+    .btn-flotante {
+      position: absolute;
+      z-index: 1001;
+      background: var(--bg-panel);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    #btn-toggle-panel {
+      top: 12px;
+      left: 12px;
+      display: none;
+    }
+
+    #btn-mi-ubicacion {
+      bottom: 24px;
+      right: 12px;
+    }
+
+    /* Panel lateral (Escritorio) */
+    .panel-controles {
+      position: absolute;
+      top: 15px;
+      left: 15px;
+      width: 340px;
+      max-height: calc(100dvh - 30px);
+      overflow-y: auto;
+      background: var(--bg-panel);
+      padding: 16px;
+      border-radius: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+      z-index: 1000;
+      transition: transform 0.25s ease;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .panel-header h2 {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .btn-cerrar {
+      background: #f3f4f6;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 10px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    /* Barra de estado de sesión */
+    .barra-sesion {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      background: #f3f4f6;
+      border: 1px solid var(--border);
+    }
+
+    .barra-sesion.activa {
+      background: #ecfdf5;
+      border-color: #a7f3d0;
+      color: #065f46;
+    }
+
+    .btn-sesion {
+      background: var(--text-main);
+      color: #ffffff;
+      border: none;
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-sesion.cerrar {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    /* Modal de Login */
+    .modal-fondo {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.55);
+      z-index: 2000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-caja {
+      width: 100%;
+      max-width: 340px;
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    }
+
+    .modal-caja h3 {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .modal-caja p {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    .error-login {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      display: none;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 14px;
+      background: #f3f4f6;
+      padding: 4px;
+      border-radius: 10px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 8px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--text-muted);
+    }
+
+    .tab-btn.activo {
+      background: #ffffff;
+      color: var(--text-main);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    .tab-contenido {
+      display: none;
+    }
+
+    .tab-contenido.activo {
+      display: block;
+    }
+
+    /* Filtros */
+    .acciones-filtros {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .btn-mini {
+      flex: 1;
+      padding: 6px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: #f9fafb;
+      border-radius: 8px;
+      cursor: pointer;
+      color: var(--text-main);
+    }
+
+    .filtro-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      margin-bottom: 6px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .filtro-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 500;
+    }
+
+    .dot-banco {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    /* Formulario */
+    .campo {
+      margin-bottom: 10px;
+    }
+
+    .campo label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: var(--text-muted);
+    }
+
+    .campo input,
+    .campo select,
+    .campo textarea {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+
+    .fila-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-primario {
+      width: 100%;
+      padding: 11px;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+
+    .btn-secundario {
+      width: 100%;
+      padding: 9px;
+      background: #f3f4f6;
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
+    .caja-respaldo {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .caja-respaldo h3 {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-bottom: 6px;
+    }
+
+    .aviso-edicion {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      display: none;
+    }
+
+    .ayuda-txt {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* Respaldo en caso de que falte alguna imagen */
+    .pin-cajero {
+      width: 34px;
+      height: 34px;
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #ffffff;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    .pin-cajero span {
+      transform: rotate(45deg);
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+    }
+
+    /* Estilo del Popup */
+    .popup-cajero {
+      min-width: 220px;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .popup-titulo {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .popup-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .btn-nav {
+      display: block;
+      text-align: center;
+      text-decoration: none;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 13px;
+      margin-top: 6px;
+    }
+
+    .btn-gmaps {
+      background: #1a73e8;
+      color: #ffffff !important;
+    }
+
+    .btn-waze {
+      background: #33ccff;
+      color: #0b2545 !important;
+    }
+
+    .acciones-popup {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .btn-popup-accion {
+      padding: 7px 6px;
+      border: none;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-editar {
+      background: #f3f4f6;
+      color: #111827;
+      border: 1px solid #d1d5db;
+    }
+
+    .btn-eliminar {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+    }
+
+    .oculto {
+      display: none !important;
+    }
+
+    /* Diseño responsivo para celulares */
+    @media (max-width: 768px) {
+      #btn-toggle-panel {
+        display: flex;
+      }
+
+      .panel-controles {
+        top: auto;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        width: 100%;
+        max-height: 65dvh;
+        border-radius: 18px 18px 0 0;
+        padding: 14px 16px 20px;
+      }
+
+      .panel-controles.oculto-movil {
+        transform: translateY(110%);
+        pointer-events: none;
+      }
+
+      #btn-mi-ubicacion {
+        bottom: 16px;
+        right: 12px;
+      }
+
+      .campo input,
+      .campo select,
+      .campo textarea,
+      .btn-primario,
+      .btn-secundario {
+        min-height: 44px;
+        font-size: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Mapa -->
+  <div id="map"></div>
+
+  <!-- Input oculto para importar archivo JSON -->
+  <input type="file" id="input-importar-json" accept=".json,application/json" style="display: none;" onchange="importarJSON(event)" />
+
+  <!-- Modal de Inicio de Sesión -->
+  <div id="modal-login" class="modal-fondo oculto">
+    <div class="modal-caja">
+      <h3>Iniciar sesión</h3>
+      <p>Ingresa tus credenciales para agregar, editar o eliminar cajeros.</p>
+      <div id="error-login" class="error-login">Usuario o contraseña incorrectos.</div>
+      <form onsubmit="procesarLogin(event)">
+        <div class="campo">
+          <label>Usuario</label>
+          <input type="text" id="login-usuario" required autocomplete="username" placeholder="Usuario" />
+        </div>
+        <div class="campo">
+          <label>Contraseña</label>
+          <input type="password" id="login-password" required autocomplete="current-password" placeholder="Contraseña" />
+        </div>
+        <button type="submit" class="btn-primario">Entrar</button>
+        <button type="button" class="btn-secundario" onclick="cerrarModalLogin()">Cancelar</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Botón para abrir panel en móvil -->
+  <button id="btn-toggle-panel" class="btn-flotante" onclick="alternarPanel()">
+    ☰ Filtros
+  </button>
+
+  <!-- Botón Mi Ubicación -->
+  <button id="btn-mi-ubicacion" class="btn-flotante" onclick="irAMiUbicacion()">
+    📍 Mi ubicación
+  </button>
+
+  <!-- Panel Principal -->
+  <aside id="panel-controles" class="panel-controles">
+    <div class="panel-header">
+      <h2>Cajeros El Salvador</h2>
+      <button class="btn-cerrar" onclick="alternarPanel()" title="Ocultar panel">✕</button>
+    </div>
+
+    <!-- Estado de sesión -->
+    <div id="barra-sesion" class="barra-sesion">
+      <span id="texto-sesion">🔒 Modo solo lectura</span>
+      <button id="btn-accion-sesion" class="btn-sesion" onclick="gestionarSesion()">Iniciar sesión</button>
+    </div>
+
+    <!-- Pestañas (solo visibles en modo edición) -->
+    <div id="contenedor-tabs" class="tabs oculto">
+      <button id="tab-btn-filtros" class="tab-btn activo" onclick="cambiarTab('filtros')">Filtros</button>
+      <button id="tab-btn-agregar" class="tab-btn" onclick="cambiarTab('agregar')">+ Agregar / Editar</button>
+    </div>
+
+    <!-- Pestaña Filtros -->
+    <div id="tab-filtros" class="tab-contenido activo">
+      <div class="acciones-filtros">
+        <button class="btn-mini" onclick="marcarTodos(true)">Marcar todos</button>
+        <button class="btn-mini" onclick="marcarTodos(false)">Desmarcar todos</button>
+      </div>
+      <div id="lista-filtros"></div>
+      <p class="ayuda-txt" id="contador-cajeros" style="margin-top: 10px; font-weight: 600;"></p>
+
+      <div class="caja-respaldo solo-editor oculto">
+        <h3>Respaldo de datos (JSON)</h3>
+        <div class="fila-2">
+          <button type="button" class="btn-secundario" style="margin-top: 0;" onclick="exportarJSON()">⬇️ Exportar</button>
+          <button type="button" class="btn-secundario" style="margin-top: 0;" onclick="abrirSelectorImportar()">⬆️ Importar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pestaña Agregar / Editar Cajero -->
+    <div id="tab-agregar" class="tab-contenido">
+      <div id="aviso-edicion" class="aviso-edicion">
+        ✏️ Editando cajero existente. Guarda los cambios o cancela.
+      </div>
+
+      <form id="form-cajero" onsubmit="guardarCajero(event)">
+        <div class="campo">
+          <label>Banco</label>
+          <select id="banco" required></select>
+        </div>
+
+        <div class="campo">
+          <label>Coordenadas combinadas (opcional)</label>
+          <input type="text" id="coords-combinadas" placeholder="Ej: 13.6929, -89.2182" oninput="separarCoordenadas()" />
+          <div class="ayuda-txt">Pega directo de Google Maps y se llena Lat/Lng abajo.</div>
+        </div>
+
+        <div class="fila-2">
+          <div class="campo">
+            <label>Latitud</label>
+            <input type="number" step="any" id="lat" required placeholder="13.6929" />
+          </div>
+          <div class="campo">
+            <label>Longitud</label>
+            <input type="number" step="any" id="lng" required placeholder="-89.2182" />
+          </div>
+        </div>
+
+        <div class="campo">
+          <label>Nombre del lugar</label>
+          <input type="text" id="nombre" required placeholder="Ej: Metrocentro / Gasolinera Puma" />
+        </div>
+
+        <div class="fila-2">
+          <div class="campo">
+            <label>Departamento</label>
+            <input type="text" id="departamento" placeholder="Ej: San Salvador" />
+          </div>
+          <div class="campo">
+            <label>Tipo</label>
+            <select id="tipo">
+              <option value="Agencia">Agencia</option>
+              <option value="Centro Comercial">Centro Comercial</option>
+              <option value="Gasolinera">Gasolinera</option>
+              <option value="Supermercado">Supermercado</option>
+              <option value="Otro">Otro</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="fila-2">
+          <div class="campo">
+            <label>Horario</label>
+            <input type="text" id="horario" value="24 horas" />
+          </div>
+          <div class="campo">
+            <label>Estado</label>
+            <select id="estado">
+              <option value="Activo">Activo</option>
+              <option value="Fuera de servicio">Fuera de servicio</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="campo">
+          <label>Notas</label>
+          <textarea id="notas" rows="2" placeholder="Referencias, si entrega dólares/sencillo, etc."></textarea>
+        </div>
+
+        <button type="submit" id="btn-guardar" class="btn-primario">Guardar cajero en el mapa</button>
+        <button type="button" id="btn-cancelar-edicion" class="btn-secundario oculto" onclick="cancelarEdicion()">Cancelar edición</button>
+      </form>
+
+      <div class="caja-respaldo">
+        <h3>Respaldo de datos (JSON)</h3>
+        <div class="fila-2">
+          <button type="button" class="btn-secundario" style="margin-top: 0;" onclick="exportarJSON()">⬇️ Exportar</button>
+          <button type="button" class="btn-secundario" style="margin-top: 0;" onclick="abrirSelectorImportar()">⬆️ Importar</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Leaflet MarkerCluster JS -->
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+
+  <script>
+    // Credenciales de edición
+    const USUARIO_ADMIN = "David";
+    const PASSWORD_ADMIN = "Us3r@123H4N";
+    const CLAVE_SESION = "cajeros_sv_editor_activo";
+
+    let esEditor = localStorage.getItem(CLAVE_SESION) === "true";
+
+    // 1. Inicializar mapa centrado en El Salvador
+    const map = L.map("map", {
+      zoomControl: false
+    }).setView([13.7942, -88.8965], 9);
+
+    L.control.zoom({ position: "topright" }).addTo(map);
+
+    // 2. Capas de mapa con selector
+    const capaOSM = L.tileLayer(
+      "https://tile.openstreetmap.de/{z}/{x}/{y}.png",
+      { maxZoom: 18, attribution: "&copy; OpenStreetMap" }
+    );
+
+    const capaCallesEsri = L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+      { maxZoom: 19, attribution: "Tiles &copy; Esri" }
+    );
+
+    const capaSatelite = L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      { maxZoom: 19, attribution: "Tiles &copy; Esri" }
+    );
+
+    capaOSM.addTo(map);
+
+    L.control.layers({
+      "OpenStreetMap (Calles)": capaOSM,
+      "Esri Calles": capaCallesEsri,
+      "Esri Satélite": capaSatelite
+    }, null, { position: "topright" }).addTo(map);
+
+    // 3. Configuración de bancos y redes de cajeros con tus íconos PNG
+    const CONFIG_BANCOS = {
+      "Banco Agrícola": { color: "#f5b800", texto: "BA", badgeText: "#111827", icono: "Iconos/Agricola.png" },
+      "Banco Cuscatlán": { color: "#0038a8", texto: "BC", badgeText: "#ffffff", icono: "Iconos/Cuscatlan.png" },
+      "Banco Davivienda Salvadoreño": { color: "#e30613", texto: "DAV", badgeText: "#ffffff", icono: "Iconos/Davivienda.png" },
+      "Banco de América Central (BAC)": { color: "#b91c1c", texto: "BAC", badgeText: "#ffffff", icono: "Iconos/BAC.png" },
+      "Banco Promerica": { color: "#008542", texto: "PRO", badgeText: "#ffffff", icono: "Iconos/Promerica.png" },
+      "Banco Atlántida El Salvador": { color: "#c8102e", texto: "ATL", badgeText: "#ffffff", icono: "Iconos/Atlantida.png" },
+      "Banco Azul": { color: "#009fe3", texto: "AZUL", badgeText: "#ffffff", icono: "Iconos/Azul.png" },
+      "Banco Hipotecario": { color: "#1d4ed8", texto: "BH", badgeText: "#ffffff", icono: "Iconos/Hipotecario.png" },
+      "Banco Industrial El Salvador": { color: "#0f2c59", texto: "BI", badgeText: "#ffffff", icono: "Iconos/Industrial.png" },
+      "Banco de Fomento Agropecuario (BFA)": { color: "#15803d", texto: "BFA", badgeText: "#ffffff", icono: "Iconos/BFA.png" },
+      "Sistema Fedecrédito (FEDE RED 365)": { color: "#047857", texto: "FEDE", badgeText: "#ffffff", icono: "Iconos/Fede.png" },
+      "Chivo Wallet": { color: "#111827", texto: "CW", badgeText: "#ffffff", icono: "Iconos/Chivo.png" }
+    };
+
+    // Generar filtros y opciones del <select> dinámicamente
+    const listaFiltros = document.getElementById("lista-filtros");
+    const selectBanco = document.getElementById("banco");
+
+    Object.entries(CONFIG_BANCOS).forEach(([nombre, cfg]) => {
+      const label = document.createElement("label");
+      label.className = "filtro-item";
+      label.innerHTML = `
+        <span class="filtro-label">
+          <span class="dot-banco" style="background: ${cfg.color};"></span>
+          ${nombre}
+        </span>
+        <input type="checkbox" checked data-banco="${nombre}" onchange="renderizarMarcadores()" />
+      `;
+      listaFiltros.appendChild(label);
+
+      const option = document.createElement("option");
+      option.value = nombre;
+      option.textContent = nombre;
+      selectBanco.appendChild(option);
+    });
+
+    // Datos iniciales de ejemplo
+    const CAJEROS_INICIALES = [
+      {
+        banco: "Banco Agrícola",
+        lat: 13.7044,
+        lng: -89.2116,
+        nombre: "Metrocentro San Salvador",
+        departamento: "San Salvador",
+        tipo: "Centro Comercial",
+        horario: "24 horas",
+        estado: "Activo",
+        notas: "Área de plaza principal."
+      },
+      {
+        banco: "Banco de América Central (BAC)",
+        lat: 13.9803,
+        lng: -89.5612,
+        nombre: "Metrocentro Santa Ana",
+        departamento: "Santa Ana",
+        tipo: "Centro Comercial",
+        horario: "24 horas",
+        estado: "Activo",
+        notas: "Entrada principal."
+      },
+      {
+        banco: "Banco Cuscatlán",
+        lat: 13.4819,
+        lng: -88.1778,
+        nombre: "San Miguel Centro",
+        departamento: "San Miguel",
+        tipo: "Agencia",
+        horario: "24 horas",
+        estado: "Activo",
+        notas: "Con parqueo disponible."
+      }
+    ];
+
+    let cajeros = JSON.parse(localStorage.getItem("cajeros_sv_v1")) || CAJEROS_INICIALES;
+    cajeros = cajeros.map(c => c.banco === "BAC Credomatic" ? { ...c, banco: "Banco de América Central (BAC)" } : c);
+
+    // Grupo con agrupación en abanico (spiderfy) para pines cercanos o encimados
+    const grupoMarcadores = L.markerClusterGroup({
+      spiderfyOnMaxZoom: true,
+      showCoverageOnHover: false,
+      maxClusterRadius: 35
+    }).addTo(map);
+
+    let marcadorUsuario = null;
+    let indiceEditando = null;
+
+    // 4. Funciones de autenticación / permisos
+    function actualizarInterfazPermisos() {
+      const barra = document.getElementById("barra-sesion");
+      const texto = document.getElementById("texto-sesion");
+      const btnSesion = document.getElementById("btn-accion-sesion");
+      const tabs = document.getElementById("contenedor-tabs");
+      const bloquesEditor = document.querySelectorAll(".solo-editor");
+
+      if (esEditor) {
+        barra.classList.add("activa");
+        texto.textContent = `🔓 Editor: ${USUARIO_ADMIN}`;
+        btnSesion.textContent = "Cerrar sesión";
+        btnSesion.classList.add("cerrar");
+        tabs.classList.remove("oculto");
+        bloquesEditor.forEach(el => el.classList.remove("oculto"));
+      } else {
+        barra.classList.remove("activa");
+        texto.textContent = "🔒 Modo solo lectura";
+        btnSesion.textContent = "Iniciar sesión";
+        btnSesion.classList.remove("cerrar");
+        tabs.classList.add("oculto");
+        bloquesEditor.forEach(el => el.classList.add("oculto"));
+        cambiarTab("filtros");
+        cancelarEdicion();
+      }
+
+      renderizarMarcadores();
+    }
+
+    function gestionarSesion() {
+      if (esEditor) {
+        esEditor = false;
+        localStorage.removeItem(CLAVE_SESION);
+        actualizarInterfazPermisos();
+      } else {
+        document.getElementById("error-login").style.display = "none";
+        document.getElementById("login-usuario").value = "";
+        document.getElementById("login-password").value = "";
+        document.getElementById("modal-login").classList.remove("oculto");
+        document.getElementById("login-usuario").focus();
+      }
+    }
+
+    function cerrarModalLogin() {
+      document.getElementById("modal-login").classList.add("oculto");
+    }
+
+    function procesarLogin(e) {
+      e.preventDefault();
+      const user = document.getElementById("login-usuario").value.trim();
+      const pass = document.getElementById("login-password").value;
+
+      if (user === USUARIO_ADMIN && pass === PASSWORD_ADMIN) {
+        esEditor = true;
+        localStorage.setItem(CLAVE_SESION, "true");
+        cerrarModalLogin();
+        actualizarInterfazPermisos();
+      } else {
+        document.getElementById("error-login").style.display = "block";
+      }
+    }
+
+    // 5. Crear ícono tipo pin usando tus imágenes PNG
+    function crearIcono(banco) {
+      const cfg = CONFIG_BANCOS[banco];
+
+      if (cfg && cfg.icono) {
+        return L.icon({
+          iconUrl: cfg.icono,
+          iconSize: [40, 40],
+          iconAnchor: [20, 40],
+          popupAnchor: [0, -36]
+        });
+      }
+
+      return L.divIcon({
+        className: "",
+        html: `<div class="pin-cajero" style="background:${cfg?.color || '#374151'}"><span style="color:${cfg?.badgeText || '#ffffff'}">${cfg?.texto || 'ATM'}</span></div>`,
+        iconSize: [34, 34],
+        iconAnchor: [17, 34],
+        popupAnchor: [0, -30]
+      });
+    }
+
+    // 6. Renderizar marcadores según filtros activos
+    function renderizarMarcadores() {
+      grupoMarcadores.clearLayers();
+
+      const bancosActivos = Array.from(
+        document.querySelectorAll('#lista-filtros input[type="checkbox"]:checked')
+      ).map(cb => cb.dataset.banco);
+
+      let visibles = 0;
+
+      cajeros.forEach((cajero, index) => {
+        if (!bancosActivos.includes(cajero.banco)) return;
+        visibles++;
+
+        const cfg = CONFIG_BANCOS[cajero.banco] || { color: "#374151", badgeText: "#fff" };
+        const linkGoogleMaps = `https://www.google.com/maps/dir/?api=1&destination=${cajero.lat},${cajero.lng}`;
+        const linkWaze = `https://waze.com/ul?ll=${cajero.lat},${cajero.lng}&navigate=yes`;
+
+        const botonesEdicion = esEditor ? `
+          <div class="acciones-popup">
+            <button class="btn-popup-accion btn-editar" onclick="iniciarEdicion(${index})">✏️ Editar</button>
+            <button class="btn-popup-accion btn-eliminar" onclick="eliminarCajero(${index})">🗑️ Eliminar</button>
+          </div>
+        ` : "";
+
+        const popupHTML = `
+          <div class="popup-cajero">
+            <div class="popup-titulo">${cajero.nombre}</div>
+            <span class="popup-badge" style="background:${cfg.color}; color:${cfg.badgeText};">
+              ${cajero.banco}
+            </span><br>
+            <b>Depto:</b> ${cajero.departamento || "N/A"}<br>
+            <b>Tipo:</b> ${cajero.tipo || "N/A"}<br>
+            <b>Horario:</b> ${cajero.horario || "N/A"}<br>
+            <b>Estado:</b> ${cajero.estado || "Activo"}<br>
+            ${cajero.notas ? `<b>Notas:</b> ${cajero.notas}<br>` : ""}
+            <a href="${linkGoogleMaps}" target="_blank" class="btn-nav btn-gmaps">📍 Ir con Google Maps</a>
+            <a href="${linkWaze}" target="_blank" class="btn-nav btn-waze">🚗 Ir con Waze</a>
+            ${botonesEdicion}
+          </div>
+        `;
+
+        L.marker([cajero.lat, cajero.lng], { icon: crearIcono(cajero.banco) })
+          .bindPopup(popupHTML, { maxWidth: 260 })
+          .addTo(grupoMarcadores);
+      });
+
+      document.getElementById("contador-cajeros").textContent =
+        `Mostrando ${visibles} de ${cajeros.length} cajeros guardados.`;
+    }
+
+    function marcarTodos(estado) {
+      document.querySelectorAll('#lista-filtros input[type="checkbox"]').forEach(cb => {
+        cb.checked = estado;
+      });
+      renderizarMarcadores();
+    }
+
+    // 7. Separar coordenadas pegadas ("lat, lng")
+    function separarCoordenadas() {
+      const texto = document.getElementById("coords-combinadas").value.trim();
+      const partes = texto.split(/[\s,]+/);
+      if (partes.length >= 2) {
+        const lat = parseFloat(partes[0]);
+        const lng = parseFloat(partes[1]);
+        if (!isNaN(lat) && !isNaN(lng)) {
+          document.getElementById("lat").value = lat;
+          document.getElementById("lng").value = lng;
+        }
+      }
+    }
+
+    // 8. Guardar (nuevo o editado) - protegido por sesión
+    function guardarCajero(e) {
+      e.preventDefault();
+      if (!esEditor) {
+        gestionarSesion();
+        return;
+      }
+
+      const datos = {
+        banco: document.getElementById("banco").value,
+        lat: parseFloat(document.getElementById("lat").value),
+        lng: parseFloat(document.getElementById("lng").value),
+        nombre: document.getElementById("nombre").value.trim(),
+        departamento: document.getElementById("departamento").value.trim(),
+        tipo: document.getElementById("tipo").value,
+        horario: document.getElementById("horario").value.trim(),
+        estado: document.getElementById("estado").value,
+        notas: document.getElementById("notas").value.trim()
+      };
+
+      if (indiceEditando !== null) {
+        cajeros[indiceEditando] = datos;
+      } else {
+        cajeros.push(datos);
+      }
+
+      localStorage.setItem("cajeros_sv_v1", JSON.stringify(cajeros));
+      renderizarMarcadores();
+      map.setView([datos.lat, datos.lng], 15);
+      cancelarEdicion();
+
+      if (window.innerWidth <= 768) {
+        alternarPanel();
+      }
+    }
+
+    // 9. Editar y eliminar cajeros existentes - protegido por sesión
+    function iniciarEdicion(index) {
+      if (!esEditor) {
+        gestionarSesion();
+        return;
+      }
+
+      const c = cajeros[index];
+      indiceEditando = index;
+
+      document.getElementById("banco").value = c.banco;
+      document.getElementById("coords-combinadas").value = `${c.lat}, ${c.lng}`;
+      document.getElementById("lat").value = c.lat;
+      document.getElementById("lng").value = c.lng;
+      document.getElementById("nombre").value = c.nombre || "";
+      document.getElementById("departamento").value = c.departamento || "";
+      document.getElementById("tipo").value = c.tipo || "Agencia";
+      document.getElementById("horario").value = c.horario || "24 horas";
+      document.getElementById("estado").value = c.estado || "Activo";
+      document.getElementById("notas").value = c.notas || "";
+
+      document.getElementById("aviso-edicion").style.display = "block";
+      document.getElementById("btn-guardar").textContent = "Guardar cambios";
+      document.getElementById("btn-cancelar-edicion").classList.remove("oculto");
+
+      const panel = document.getElementById("panel-controles");
+      panel.classList.remove("oculto", "oculto-movil");
+      cambiarTab("agregar");
+      map.closePopup();
+    }
+
+    function cancelarEdicion() {
+      indiceEditando = null;
+      document.getElementById("form-cajero").reset();
+      document.getElementById("horario").value = "24 horas";
+      document.getElementById("aviso-edicion").style.display = "none";
+      document.getElementById("btn-guardar").textContent = "Guardar cajero en el mapa";
+      document.getElementById("btn-cancelar-edicion").classList.add("oculto");
+    }
+
+    function eliminarCajero(index) {
+      if (!esEditor) {
+        gestionarSesion();
+        return;
+      }
+
+      const nombre = cajeros[index].nombre;
+      if (confirm(`¿Seguro que deseas eliminar "${nombre}"?`)) {
+        cajeros.splice(index, 1);
+        localStorage.setItem("cajeros_sv_v1", JSON.stringify(cajeros));
+        if (indiceEditando === index) cancelarEdicion();
+        renderizarMarcadores();
+      }
+    }
+
+    // 10. Exportar e importar JSON - protegido por sesión
+    function exportarJSON() {
+      if (!esEditor) {
+        gestionarSesion();
+        return;
+      }
+
+      const blob = new Blob([JSON.stringify(cajeros, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "cajeros_el_salvador.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function abrirSelectorImportar() {
+      if (!esEditor) {
+        gestionarSesion();
+        return;
+      }
+
+      const input = document.getElementById("input-importar-json");
+      input.value = "";
+      input.click();
+    }
+
+    function importarJSON(event) {
+      if (!esEditor) return;
+
+      const archivo = event.target.files[0];
+      if (!archivo) return;
+
+      const lector = new FileReader();
+      lector.onload = (e) => {
+        try {
+          const datos = JSON.parse(e.target.result);
+          if (!Array.isArray(datos)) {
+            alert("El archivo JSON no tiene el formato correcto (debe ser una lista de cajeros).");
+            return;
+          }
+
+          const reemplazar = confirm(
+            `Se encontraron ${datos.length} cajeros en el archivo.\n\n` +
+            `• Aceptar: REEMPLAZAR la lista actual.\n` +
+            `• Cancelar: COMBINAR (agregarlos a los que ya tienes).`
+          );
+
+          const validados = datos
+            .filter(c => c && c.banco && !isNaN(parseFloat(c.lat)) && !isNaN(parseFloat(c.lng)))
+            .map(c => ({
+              ...c,
+              lat: parseFloat(c.lat),
+              lng: parseFloat(c.lng)
+            }));
+
+          if (reemplazar) {
+            cajeros = validados;
+          } else {
+            cajeros = cajeros.concat(validados);
+          }
+
+          localStorage.setItem("cajeros_sv_v1", JSON.stringify(cajeros));
+          renderizarMarcadores();
+          alert(`Listo. Ahora tienes ${cajeros.length} cajeros en el mapa.`);
+        } catch (err) {
+          alert("Error al leer el archivo JSON. Asegúrate de que sea un archivo válido.");
+        }
+      };
+      lector.readAsText(archivo);
+    }
+
+    // 11. Ubicación GPS del usuario
+    function irAMiUbicacion() {
+      if (!navigator.geolocation) {
+        alert("Tu navegador no soporta geolocalización.");
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+
+          if (marcadorUsuario) {
+            marcadorUsuario.setLatLng([lat, lng]);
+          } else {
+            marcadorUsuario = L.circleMarker([lat, lng], {
+              radius: 8,
+              fillColor: "#2563eb",
+              color: "#ffffff",
+              weight: 3,
+              fillOpacity: 1
+            }).addTo(map).bindPopup("Estás aquí");
+          }
+
+          map.setView([lat, lng], 14);
+        },
+        () => {
+          alert("No se pudo obtener tu ubicación. Revisa los permisos de GPS.");
+        },
+        { enableHighAccuracy: true }
+      );
+    }
+
+    // 12. Controles de interfaz
+    function cambiarTab(nombre) {
+      if (nombre === "agregar" && !esEditor) {
+        gestionarSesion();
+        return;
+      }
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("activo"));
+      document.querySelectorAll(".tab-contenido").forEach(c => c.classList.remove("activo"));
+      document.getElementById(`tab-btn-${nombre}`).classList.add("activo");
+      document.getElementById(`tab-${nombre}`).classList.add("activo");
+    }
+
+    function alternarPanel() {
+      const panel = document.getElementById("panel-controles");
+      const btnToggle = document.getElementById("btn-toggle-panel");
+
+      if (window.innerWidth <= 768) {
+        panel.classList.toggle("oculto-movil");
+      } else {
+        const oculto = panel.classList.toggle("oculto");
+        btnToggle.style.display = oculto ? "flex" : "none";
+      }
+    }
+
+    if (window.innerWidth <= 768) {
+      document.getElementById("panel-controles").classList.add("oculto-movil");
+    }
+
+    actualizarInterfazPermisos();
+  </script>
+</body>
+</html>
